@@ -1,0 +1,28 @@
+name: Keep-alive Ping
+
+on:
+  schedule:
+    # GitHub's minimum practical granularity is ~5 min, and timing isn't exact —
+    # this fires roughly every 10 min, then we add random jitter inside the job
+    # to spread actual ping times across the 8-15 min range.
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}   # lets you trigger it manually from the Actions tab too
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Random jitter delay
+        run: |
+          # Sleep a random number of seconds (0-180s) so pings don't land
+          # at the exact same minute every time — adds spread on top of the cron cadence
+          SLEEP_SECONDS=$((RANDOM % 180))
+          echo "Sleeping ${SLEEP_SECONDS}s before ping"
+          sleep "$SLEEP_SECONDS"
+
+      - name: Ping backend
+        run: |
+          echo "Pinging $PING_URL at $(date -u)"
+          curl -s -o /dev/null -w "Status: %{http_code}\n" "$PING_URL" --max-time 30
+        env:
+          PING_URL: ${{ secrets.PING_URL }}
